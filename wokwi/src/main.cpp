@@ -34,18 +34,28 @@ float measureDistance(int trig, int echo)
   return duration / 58.0;
 }
 
+const unsigned long samplingInterval = 30; // ms
+
+unsigned long lastMeasurement = 0;
+float leftDistance = -1;
+float rightDistance = -1;
+bool readLeft = true;
+
 void loop()
 {
-  float lDistance = measureDistance(lTrig, lEcho);
-  float rDistance = measureDistance(rTrig, rEcho);
+  if (millis() - lastMeasurement >= samplingInterval)
+  {
+    lastMeasurement = millis();
 
-  delayMicroseconds(10);
+    if (readLeft)
+    {
+      leftDistance = measureDistance(lTrig, lEcho);
+    }
+    else
+    {
+      rightDistance = measureDistance(rTrig, rEcho);
+    }
 
-  Serial.print("Distance from left: ");
-  Serial.println(lDistance);
-
-  Serial.print("Distance from right: ");
-  Serial.println(rDistance);
-
-  delay(50);
+    readLeft = !readLeft;
+  }
 }

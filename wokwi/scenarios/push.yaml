@@ -1,0 +1,102 @@
+name: "Push gesture scenario"
+version: 1
+author: "Adam Kotik"
+
+steps:
+  - delay: 1000ms
+
+  # Initial distances
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 300
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 300
+
+  - delay: 1000ms
+
+  # Hand enters the detection area
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 40
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 40
+
+  - delay: 100ms
+
+  # Hand moves closer
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 25
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 25
+
+  - delay: 100ms
+
+  # Hand continues moving closer
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 15
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 15
+
+  - delay: 100ms
+
+  # Hand reaches its closest point
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 5
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 5
+
+  - delay: 100ms
+
+  # Hand retracts
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 20
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 20
+
+  - delay: 100ms
+
+  # Hand moves further away
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 40
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 40
+
+  - delay: 100ms
+
+  # Hand leaves the detection area
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 300
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 300
+
+  - delay: 500ms

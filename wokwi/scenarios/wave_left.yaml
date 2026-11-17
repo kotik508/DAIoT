@@ -1,0 +1,74 @@
+name: "Wave left scenario"
+version: 1
+author: "Adam Kotik"
+
+steps:
+  - delay: 1000ms
+
+  # Initial distances
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 300
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 300
+
+  - delay: 1000ms
+
+  # Hand enters the right sensor's detection area
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 30
+
+  - delay: 100ms
+
+  # Hand directly in front of the right sensor
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 20
+
+  - delay: 100ms
+
+  # Hand between both sensors (overlapping detection areas)
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 25
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 25
+
+  - delay: 100ms
+
+  # Hand directly in front of the left sensor
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 20
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 300
+
+  - delay: 100ms
+
+  # Hand leaving the left sensor's detection area
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 30
+
+  - delay: 100ms
+
+  # Hand completely outside both detection areas
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 300
+
+  - delay: 500ms

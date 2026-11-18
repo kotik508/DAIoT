@@ -34,8 +34,12 @@ def create_sequence(type: str|None = None) -> pd.DataFrame:
         start_pos = (5 - x_start, y_start)
         y_end = random.uniform(y_start/4, y_start/2)
         end_pos = (5 - x_start, y_end)
-        T  = (T + 1) // 2
-        positions = np.array([(start_pos[0], start_pos[1] + (end_pos[1] - start_pos[1]) * (T-abs(t))/T) for t in range(T, -T, -1)])
+        T  = T // 2
+
+        positions = np.array([(start_pos[0], 
+                               start_pos[1] + (end_pos[1] - start_pos[1]) * (T-abs(t))/T)
+                               for t in range(T, -(T + 1 if length % 2 == 1 else T), -1)
+                            ])
 
     # Wave left
     elif type == "w_left":
@@ -56,8 +60,10 @@ def create_sequence(type: str|None = None) -> pd.DataFrame:
     dist_l = np.linalg.norm(positions - np.array([sen_l for _ in range(len(positions))]), axis=1)
 
     # Compute angle from sensor
-    angle_r = np.array([np.arctan(np.abs(positions[i][0] - sen_r[0])/positions[i][1]) for i in range(len(positions))])
-    angle_l = np.array([np.arctan(np.abs(positions[i][0] - sen_l[0])/positions[i][1]) for i in range(len(positions))])
+    angle_r = np.array([np.arctan(np.abs(positions[i][0] - sen_r[0])/positions[i][1])
+                        for i in range(len(positions))])
+    angle_l = np.array([np.arctan(np.abs(positions[i][0] - sen_l[0])/positions[i][1])
+                        for i in range(len(positions))])
 
     # Use computed distance if object is in effective range otherwise background value
     dist_r[angle_r > 0.15] = wall_dist
@@ -69,28 +75,52 @@ def create_sequence(type: str|None = None) -> pd.DataFrame:
     return pd.DataFrame(sensor_readings)
 
 
-
 def data_generator(w_left_amount: int|None = None, w_right_amount: int|None = None,
                    push_amount: int|None = None, fail_rate: float|None = None) -> None:
 
     gen_data = pd.DataFrame()
     gestures = {
-        "w_left": [0, w_left_amount],
+        "w_left": [10, w_left_amount],
         "w_right": [0, w_right_amount],
-        "push": [0, push_amount],
+        "push": [20, push_amount],
     }
 
+    # Create a list of possible options for generation
     choices = [None] + [
         gesture for gesture, amount in gestures.items()
         if amount[1] is not None
     ]
+
+    last_idle = False
 
     while any(
         amount < limit
         for amount, limit in gestures.values()
         if isinstance(limit, int)
         ):
+
+        # Generate idle state
+        if not last_idle:
+            type = choices[0]
+
+        # Generate a hand gesture
+        else:
+            # Retrieve ratio of missing generated sequences for each gesture
+            ratios = np.array([(amount[1]-amount[0])/amount[1] 
+                               for amount in gestures.values() if amount[1] is not None])
+
+            # Normalize the vector to get probabilities
+            if not all(ratios == 0):
+                probs = ratios/ratios.sum()
+            else:
+                probs = 1/len(ratios)
+
+            type = np.random.choice(choices[1:], p=probs)
         
-        new_data = create_sequence()
+        pd.concat([gen_data, create_sequence(type)], axis=1)
+        last_idle = 1 - last_idle
+
+        if last_idle == False:
+            return
 
 data_generator(push_amount=30, w_left_amount=20)

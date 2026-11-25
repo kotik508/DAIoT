@@ -76,6 +76,7 @@ def create_sequence(type: str|None = None, wall_dist: int = 300) -> pd.DataFrame
 
     sensor_readings["sensor_l"] = pd.Series(dist_l + noise_1)
     sensor_readings["sensor_r"] = pd.Series(dist_r + noise_2)
+    sensor_readings["label"] = type
 
     return pd.DataFrame(sensor_readings)
 
@@ -151,5 +152,5 @@ def data_generator(file_name: str, w_left_amount: int|None = None, w_right_amoun
 
     gen_data.to_csv(f'data/{file_name}', index=False)
 
-data_generator(file_name="first_data.csv", w_left_amount=500, 
+data_generator(file_name="sensor_data.csv", w_left_amount=500, 
                w_right_amount=500, push_amount=500, fail_rate=0.02)

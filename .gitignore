@@ -2,3 +2,4 @@
 .vscode
 CLI_TOKEN.txt
 eda_steps.md
+*__pycache__

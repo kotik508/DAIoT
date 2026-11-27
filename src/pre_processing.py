@@ -219,7 +219,7 @@ def pre_process(data_path: str, save_path: str | None = None, window_size: int =
     logger.info("All pre-processing steps are done!")
 
     if save_path:
-        featured_data.to_csv(save_path, index=False)
+        featured_data.to_pickle(save_path)
         logger.info(f"Saved data to {os.path.abspath(save_path)}")
 
     return featured_data

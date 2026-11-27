@@ -1,6 +1,6 @@
-from typing import List, Tuple
+from typing import List, Tuple, Dict
 from torch.utils.data import Dataset
-from torch import tensor, as_tensor, cat
+import torch
 
 
 class SensorDataset(Dataset):
@@ -8,34 +8,47 @@ class SensorDataset(Dataset):
 
         # Make sure ids are a non-repeating sequence
         self.ids = [w[0] for w in imp_data]
-        assert set(self.ids) == set(range(self.ids[0], self.ids[-1] + 1))
+        assert self.ids == list(range(self.ids[0], self.ids[-1] + 1))
 
         # Separate metadata and actual data
-        self.features = list(imp_data[0][1].keys())
-        self.data = {dat[0]: dat[1] for dat in imp_data}
-        self.metadata = {dat[0]: dat[2] for dat in imp_data}
+        self.label_map = {
+            "idle": 0,
+            "w_left": 1,
+            "w_right": 2,
+            "push": 3
+        }
+
+        self.features = [key for key in imp_data[0][1] if key != "label"]
+        self.data = torch.tensor(
+            [[row[key] for key in self.features]for _, row, _ in imp_data],
+            dtype=torch.float32
+        )
+
+        self.targets = torch.tensor(
+            [self.label_map[row["label"]] for _, row, _ in imp_data],
+            dtype=torch.long
+        )
+
+        self.metadata = {window_id: metadata for window_id, _, metadata in imp_data}
+        self.label_map = {
+            "idle": 0,
+            "w_left": 1,
+            "w_right": 2,
+            "push": 3
+        }
 
     def __len__(self):
         return len(self.ids)
 
     def __getitem__(self, idx: int):
         if isinstance(idx, slice):
-            start = 0 if idx.start is None else idx.start
-            end = len(self.ids) if idx.stop is None else idx.stop
-            step = 1 if idx.step is None else idx.step
-            indices = list(range(start, end, step))
+            indices = range(*idx.indices(len(self)))
             return self.__getitems__(indices)
         else:
-            row = self.data[idx].copy()
-            target = row.pop("label")
-            feats = as_tensor(list(row.values()))
-            return target, feats
+            return self.data[idx], self.targets[idx]
 
     def __getitems__(self, indices: List[int]):
-        targets = []
-        features = []
-        for i in indices:
-            target, feature = self.__getitem__(i)
-            targets.append(target)
-            features.append(feature)
-        return targets, features
+        return [self[i] for i in indices]
+
+    def get_metadata(self, idx: int) -> Dict:
+        return self.metadata[self.ids[idx]]

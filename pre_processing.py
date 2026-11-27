@@ -1,6 +1,7 @@
 import pandas as pd
 import numpy as np
 from scipy.signal import correlate, correlation_lags
+from sklearn.preprocessing import MinMaxScaler
 import os
 import sys
 import logging
@@ -209,8 +210,17 @@ def pre_process(data_path: str, save_path: str | None = None, window_size: int =
     featured_data = pd.DataFrame(featured_data)
     logger.info(f"Feature engineering done.")
 
+    logger.info("Scaling features")
+    scale_features = featured_data.columns.drop(["label", "window_id", "start_time", "end_time"])
+    scaler = MinMaxScaler()
+    scaled_data = scaler.fit_transform(featured_data[scale_features])
+    featured_data[scaler.get_feature_names_out()] = scaled_data
+
+    logger.info("All pre-processing steps are done!")
+
     if save_path:
         featured_data.to_csv(save_path, index=False)
+        logger.info(f"Saved data to {os.path.abspath(save_path)}")
 
     return featured_data
 

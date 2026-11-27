@@ -6,9 +6,11 @@ import torch
 class SensorDataset(Dataset):
     def __init__(self, imp_data: List[Tuple[int, dict, dict]]):
 
-        # Make sure ids are a non-repeating sequence
         self.ids = [w[0] for w in imp_data]
-        assert self.ids == list(range(self.ids[0], self.ids[-1] + 1))
+
+        # Make sure ids are a non-repeating sequence
+        if len(set(self.ids)) != len(self.ids):
+            raise ValueError("Duplicate window IDs")
 
         # Separate metadata and actual data
         self.label_map = {

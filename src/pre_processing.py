@@ -1,16 +1,24 @@
 import pandas as pd
 import numpy as np
 from scipy.signal import correlate, correlation_lags
+from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler
+from modules.sensor_dataset import SensorDataset
+import pickle
+import joblib
+import json
+import torch
 import os
 import sys
 import logging
-from typing import List
+from typing import List, Tuple
 
 logger = logging.getLogger(__name__)
 
 def pre_process(data_path: str, save_path: str | None = None, window_size: int = 30, 
-                stride: int = 10, label_threshold: float = 0.25, verbose: int = 1) -> pd.DataFrame:
+                stride: int = 10, label_threshold: float = 0.25, verbose: int = 1,
+                train_test_ratio: Tuple[float] = (0.7, 0.2, 0.1),
+                scaler_param_path: str = "modules/") -> pd.DataFrame:
 
     def create_windows(
         data: pd.DataFrame, window: int = 30, stride: int = 10        
@@ -134,6 +142,7 @@ def pre_process(data_path: str, save_path: str | None = None, window_size: int =
 
 
         metrics = dict()
+        metadata = dict()
 
         # Statistical features
         metrics["l_mean"] = left_s.mean()
@@ -174,13 +183,13 @@ def pre_process(data_path: str, save_path: str | None = None, window_size: int =
         metrics["l_dom_freq"], metrics["l_spec_cent"] = get_freq_features(left_s)
         metrics["r_dom_freq"], metrics["r_spec_cent"] = get_freq_features(right_s)
 
-        # Metadata
         metrics["label"] = label
-        metrics["window_id"] = window_id
-        metrics["start_time"] = window["time"].min()
-        metrics["end_time"] = window["time"].max()
 
-        return metrics
+        # Metadata
+        metadata["start_time"] = window["time"].min()
+        metadata["end_time"] = window["time"].max()
+
+        return (window_id, metrics, metadata)
 
 
     log_lvl = logging.NOTSET
@@ -207,22 +216,53 @@ def pre_process(data_path: str, save_path: str | None = None, window_size: int =
 
     logger.info(f"Extracting features...")
     featured_data = [extract_features(window, label, window_id) for window_id, (window, label) in enumerate(windows)]
-    featured_data = pd.DataFrame(featured_data)
     logger.info(f"Feature engineering done.")
 
-    logger.info("Scaling features")
-    scale_features = featured_data.columns.drop(["label", "window_id", "start_time", "end_time"])
-    scaler = MinMaxScaler()
-    scaled_data = scaler.fit_transform(featured_data[scale_features])
-    featured_data[scaler.get_feature_names_out()] = scaled_data
+    train_size, val_size, test_size = train_test_ratio
+    if sum(train_test_ratio) != 0:
+        logger.warning(f"Provided train/test split ratio does not equal 1, using 70/30")
+        train_size, val_size, test_size = 0.7, 0.2, 0.1
 
+    train, test = train_test_split(featured_data, train_size=train_size)
+    val, test = train_test_split(test, test_size=test_size/(test_size+val_size))
+
+    train_dataset = SensorDataset(train)
+    val_dataset = SensorDataset(val)
+    test_dataset = SensorDataset(test)
+    logger.info(f"Split data")
+
+    scaler = MinMaxScaler()
+    train_dataset.data = torch.as_tensor(scaler.fit_transform(train_dataset.data), dtype=torch.float32)
+    val_dataset.data = torch.as_tensor(scaler.transform(val_dataset.data), dtype=torch.float32)
+    test_dataset.data = torch.as_tensor(scaler.fit_transform(test_dataset.data), dtype=torch.float32)
+    logger.info("Scaled features")
+
+    # Save scaler parameters
+    joblib.dump(scaler, os.path.join(os.path.dirname(__file__), scaler_param_path, "scaler.joblib"))
+
+    scaling_params = {
+        "features": train_dataset.features,
+        "scale": scaler.scale_.tolist(),
+        "offset": scaler.min_.tolist(),
+    }
+
+    with open(os.path.join(os.path.dirname(__file__), scaler_param_path, "scaling_params.json"), "w") as f:
+        json.dump(scaling_params, f, indent=4)
+
+    logger.info("Saved scaler params")
     logger.info("All pre-processing steps are done!")
 
     if save_path:
-        featured_data.to_pickle(save_path)
-        logger.info(f"Saved data to {os.path.abspath(save_path)}")
+        with (open(os.path.join(save_path, "train.pkl"), "wb") as f,
+              open(os.path.join(save_path, "validation.pkl"), "wb") as vf,
+              open(os.path.join(save_path, "test.pkl"), "wb") as tf):
+            pickle.dump(train_dataset, f)
+            pickle.dump(val_dataset, vf)
+            pickle.dump(test_dataset, tf)
+            
+        logger.info(f"Saved datasets to {os.path.abspath(save_path)}")
 
-    return featured_data
+    return train_dataset, val_dataset, test_dataset
 
 
 if __name__ == '__main__':

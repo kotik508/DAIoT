@@ -291,7 +291,9 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
     print(f"Teacher size: {teach_size/1024**2:.2f} MiB")
     print(f"Student size: {student_size/1024:.2f} KiB")
 
-    torch.save(teacher.state_dict(), "models/teacher.pt")
+    if teacher_path is None:
+        torch.save(teacher.state_dict(), "models/teacher.pt")
+    torch.save(student_kd.state_dict(), "models/signal_model.pt")
 
 if __name__ == "__main__":
     main("data/", teacher_path="models/teacher.pt", optimize=True, 

@@ -2,12 +2,24 @@ import torch
 import optuna
 import os
 import pickle
+import argparse
 import torch.nn as nn
 from optuna.samplers import TPESampler
 from functools import partial
 from copy import deepcopy
 from torch.utils.data import DataLoader
 
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--data_path", type=str, help="Path to data folder containing train.pkl, validation.pkl, test.pkl")
+parser.add_argument("--teacher_path", type=str, default=None, help="Path to teacher model to bypass training.")
+parser.add_argument("--batch_size", type=int, default=128, help="Batch size for loading data.")
+parser.add_argument("--hidden_size_student", type=int, default=8, help="Size of student's hidden layer.")
+parser.add_argument("--hidden_size_teacher", type=int, default=256, help="Size of teacher's hidden layer.")
+parser.add_argument("--optimize", type=bool, default=False, 
+                 help="Whether optuna optimization for knowledge distillation should run")
+parser.add_argument("--optuna_study_name", type=str, default=None, help="Optuna study name to load or save.")
+parser.add_argument("--seed", type=int, default=42, help="Random seed")
 
 class Teacher(nn.Module):
     def __init__(self, n_features: int, n_classes: int, hidden_size: int = 256):
@@ -227,14 +239,14 @@ def run_study(study_name: str, storage: str, objective_func: callable,
 
     return study
 
-def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
-         optimize: bool = False, optuna_study_name: str = None, seed: int = 42):
+def main(data_path: str, teacher_path: str | None = None, batch_size: int = 128,
+         hidden_size_student: int = 8, hidden_size_teacher: int = 256, optimize: bool = False, 
+         optuna_study_name: str | None = None, seed: int = 42):
 
     # Load datasets
-    abs_data_path = os.path.abspath(data_path)
-    with (open(os.path.join(abs_data_path, "train.pkl"), "rb") as f,
-          open(os.path.join(abs_data_path, "validation.pkl"), "rb") as vf,
-          open(os.path.join(abs_data_path, "test.pkl"), "rb") as tf):
+    with (open(os.path.join(data_path, "train.pkl"), "rb") as f,
+          open(os.path.join(data_path, "validation.pkl"), "rb") as vf,
+          open(os.path.join(data_path, "test.pkl"), "rb") as tf):
         
         train_data = pickle.load(f)
         val_data = pickle.load(vf)
@@ -246,7 +258,7 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
 
     # Initialize teacher by either training or loading
     torch.manual_seed(seed)
-    teacher = Teacher(len(train_data.features), len(train_data.label_map.keys()), hidden_size=256)
+    teacher = Teacher(len(train_data.features), len(train_data.label_map.keys()), hidden_size=hidden_size_teacher)
     if teacher_path is None:
         best_model = train(teacher, train_loader, val_loader, epochs=200, learning_rate=0.001)
         teacher.load_state_dict(best_model)
@@ -255,15 +267,16 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
     teacher_acc = test(teacher, test_loader)
 
     # Initialize student
-    student = Student(len(train_data.features), len(train_data.label_map.keys()), hidden_size=8)
+    student = Student(len(train_data.features), len(train_data.label_map.keys()), hidden_size=hidden_size_student)
     student_kd = deepcopy(student)
 
     """
-    Optuna study for obtaining best knowledge distilation parameters
+    Optuna study for obtaining best knowledge distillation parameters
     """
-    storage = "sqlite:///data/optuna.sqlite3"
+    storage_path = os.path.relpath(os.path.join(os.path.dirname(__file__), "../data/optuna.sqlite3"))
+    storage = os.path.join("sqlite:///", storage_path)
+    study_name = optuna_study_name if optuna_study_name is not None else "signal_study"
     if optimize:
-        study_name = optuna_study_name if optuna_study_name is not None else "signal_study"
         objective = partial(obj_func, teacher=teacher, student=student, train_loader=train_loader,
                             val_loader=val_loader)
 
@@ -305,9 +318,13 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
     print(f"Student size: {student_size/1024:.2f} KiB")
 
     if teacher_path is None:
-        torch.save(teacher.state_dict(), "models/teacher.pt")
-    torch.save(student_kd.state_dict(), "models/signal_model.pt")
+        teacher_save_path = os.path.relpath(os.path.join(os.path.dirname(__file__), "../models/teacher.pt"))
+        torch.save(teacher.state_dict(), teacher_save_path)
+    student_save_path = os.path.relpath(os.path.join(os.path.dirname(__file__), "../models/signal_model.pt"))
+    torch.save(student_kd.state_dict(), student_save_path)
 
 if __name__ == "__main__":
-    main("data/", teacher_path="models/teacher.pt", optimize=True, 
-         optuna_study_name="signal_study", seed=42)
+    main_args = parser.parse_args()
+    main(data_path=main_args.data_path, teacher_path=main_args.teacher_path, batch_size=main_args.batch_size,
+         hidden_size_student=main_args.hidden_size_student, hidden_size_teacher=main_args.hidden_size_teacher,
+         optimize=main_args.optimize, optuna_study_name=main_args.optuna_study_name, seed=main_args.seed)

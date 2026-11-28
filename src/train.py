@@ -184,6 +184,15 @@ def knowledge_dist_train(teacher: nn.Module, student: nn.Module, train_loader: D
 
 def obj_func(trial: optuna.Trial, teacher: nn.Module, student: nn.Module,
              train_loader: DataLoader, val_loader: DataLoader):
+    """
+    Objective function for optuna study
+    Args:
+        trial: The optuna.Trial object for suggesting values.
+        teacher: The teacher model used in KD.
+        student: The student model used in KD.
+        train_loader: The torch.utils.data.DataLoader object with training data.
+        val_loader: The torch.utils.data.DataLoader object with validation data.
+    """
 
     soft_target_loss_weight = trial.suggest_float("soft_target_loss_weight", 0.05, 0.95)
     params = {
@@ -249,7 +258,9 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
     student = Student(len(train_data.features), len(train_data.label_map.keys()), hidden_size=8)
     student_kd = deepcopy(student)
 
-    ########## optuna ##########
+    """
+    Optuna study for obtaining best knowledge distilation parameters
+    """
     storage = "sqlite:///data/optuna.sqlite3"
     if optimize:
         study_name = optuna_study_name if optuna_study_name is not None else "signal_study"
@@ -269,6 +280,8 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
     print(f"Best study parameters: {study.best_params}")
     print(f"Best study result: {study.best_value}")
 
+
+    # Train basic student
     best_model = train(student, train_loader, val_loader, epochs=200, learning_rate=0.001)
     student.load_state_dict(best_model)
     student_acc = test(student, test_loader)

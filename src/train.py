@@ -6,10 +6,6 @@ import torch.nn as nn
 from optuna.samplers import TPESampler
 from functools import partial
 from copy import deepcopy
-from torchao.quantization import (
-    quantize_,
-    Int8DynamicActivationInt8WeightConfig
-)
 from torch.utils.data import DataLoader
 
 
@@ -60,16 +56,6 @@ def get_model_size(model: nn.Module):
         size += buffer.numel() * buffer.element_size()
 
     return size
-
-def quantize_model(model: nn.Module):
-    quantized_model = deepcopy(model).cpu().eval()
-
-    quantize_(
-        quantized_model,
-        Int8DynamicActivationInt8WeightConfig()
-    )
-
-    return quantized_model
 
 def test(model: nn.Module, test_loader: DataLoader):
     model.eval()
@@ -197,7 +183,7 @@ def knowledge_dist_train(teacher: nn.Module, student: nn.Module, train_loader: D
     return best_model
 
 def obj_func(trial: optuna.Trial, teacher: nn.Module, student: nn.Module,
-             train_loader: DataLoader, val_loader: DataLoader, test_loader: DataLoader):
+             train_loader: DataLoader, val_loader: DataLoader):
 
     soft_target_loss_weight = trial.suggest_float("soft_target_loss_weight", 0.05, 0.95)
     params = {
@@ -215,7 +201,7 @@ def obj_func(trial: optuna.Trial, teacher: nn.Module, student: nn.Module,
 
     best_model = knowledge_dist_train(**params)
     student.load_state_dict(best_model)
-    return test(student, test_loader=test_loader)
+    return test(student, test_loader=val_loader)
 
 def run_study(study_name: str, storage: str, objective_func: callable, 
               seed: int, n_trials: int) -> optuna.study.Study:
@@ -261,13 +247,14 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
 
     # Initialize student
     student = Student(len(train_data.features), len(train_data.label_map.keys()), hidden_size=8)
+    student_kd = deepcopy(student)
 
     ########## optuna ##########
     storage = "sqlite:///data/optuna.sqlite3"
     if optimize:
         study_name = optuna_study_name if optuna_study_name is not None else "signal_study"
         objective = partial(obj_func, teacher=teacher, student=student, train_loader=train_loader,
-                            val_loader=val_loader, test_loader=test_loader)
+                            val_loader=val_loader)
 
         study = run_study(
             study_name=study_name,
@@ -287,33 +274,25 @@ def main(data_path: str, teacher_path: str = None, batch_size: int = 128,
     student_acc = test(student, test_loader)
 
     # Initialize KD student
-    student_kd = Student(len(train_data.features), len(train_data.label_map.keys()), hidden_size=8)
     best_model = knowledge_dist_train(teacher=teacher, student=student_kd, train_loader=train_loader,
                                       val_loader=val_loader, ce_loss_weight=1-study.best_params["soft_target_loss_weight"], 
                                       **study.best_params)
     student.load_state_dict(best_model)
     student_kd_acc = test(student_kd, test_loader)
-
-
-    # quant_student = quantize_model(student)
-    # student_acc2 = test(quant_student, test_loader)
     
     # Print out accuracies and sizes
     print(f"Teacher accuracy: {teacher_acc:.2f}%")
     print(f"Student accuracy without KD: {student_acc:.2f}%")
     print(f"KD student accuracy: {student_kd_acc:.2f}%")
-    # print(f"Quantized student accuracy: {student_acc2:.2f}%")
 
     teach_size = get_model_size(teacher)
     student_size = get_model_size(student_kd)
-    # quant_s_size = get_model_size(quant_student)
 
     print(f"Teacher size: {teach_size/1024**2:.2f} MiB")
     print(f"Student size: {student_size/1024:.2f} KiB")
-    # print(f"Quantized student size: {quant_s_size:.2f} B")
 
     torch.save(teacher.state_dict(), "models/teacher.pt")
 
 if __name__ == "__main__":
-    main("data/", teacher_path="models/teacher.pt", optimize=False, 
+    main("data/", teacher_path="models/teacher.pt", optimize=True, 
          optuna_study_name="signal_study", seed=42)

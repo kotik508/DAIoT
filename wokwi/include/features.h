@@ -4,8 +4,7 @@
 #include <array>
 #include <cstddef>
 
-constexpr std::size_t NUM_FEATURES = 33;
-
+constexpr std::size_t NUM_FEATURES = 37;
 using FeatureVector = std::array<float, NUM_FEATURES>;
 
 FeatureVector extract_features(

@@ -239,6 +239,40 @@ def run_study(study_name: str, storage: str, objective_func: callable,
 
     return study
 
+def create_cpp_impl(model: nn.Module):
+
+    path = os.path.relpath(os.path.join(os.path.dirname(__file__), "../wokwi/include/model_weights.h"))
+    with open(path, "w") as f:
+        f.write("#pragma once\n\n")
+        f.write("#include <array>\n\n")
+
+        for name, tensor in model.state_dict().items():
+            name = name.replace(".", "_")
+            values = tensor.detach().cpu().numpy()
+
+            if values.ndim == 1:
+                n = values.shape[0]
+                vals = ", ".join(f"{v:.9e}f" for v in values)
+
+                f.write(
+                    f"constexpr std::array<float, {n}> "
+                    f"{name} = {{{vals}}};\n\n"
+                )
+
+            elif values.ndim == 2:
+                rows, cols = values.shape
+
+                f.write(
+                    f"constexpr std::array<std::array<float, {cols}>, {rows}> "
+                    f"{name} = {{{{\n"
+                )
+
+                for row in values:
+                    vals = ", ".join(f"{v:.9e}f" for v in row)
+                    f.write(f"    {{{vals}}},\n")
+
+                f.write("}};\n\n")
+
 def main(data_path: str, teacher_path: str | None = None, batch_size: int = 128,
          hidden_size_student: int = 8, hidden_size_teacher: int = 256, optimize: bool = False, 
          optuna_study_name: str | None = None, seed: int = 42):
@@ -316,6 +350,8 @@ def main(data_path: str, teacher_path: str | None = None, batch_size: int = 128,
 
     print(f"Teacher size: {teach_size/1024**2:.2f} MiB")
     print(f"Student size: {student_size/1024:.2f} KiB")
+
+    create_cpp_impl(student_kd)
 
     if teacher_path is None:
         teacher_save_path = os.path.relpath(os.path.join(os.path.dirname(__file__), "../models/teacher.pt"))

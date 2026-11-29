@@ -1,10 +1,11 @@
-#include "features.h"
+#include <features.h>
 #include <span>
 #include <cmath>
 #include <algorithm>
 #include <array>
 #include <tuple>
 #include <limits>
+#include <complex>
 
 using namespace std;
 
@@ -217,6 +218,54 @@ tuple<float, float> get_corr_features(
     return {maxLag, maxCorr / denom};
 }
 
+array<complex<float>, 16> get_fft(span<const float> sensor)
+{
+    int n = sensor.size();
+    float mean = get_mean(sensor);
+    constexpr float PI = 3.14159265358979323846f;
+
+    array<complex<float>, 16> fft{};
+
+    for (int k = 0; k <= n / 2; k++)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            float angle = -2.0f * PI * k * i / n;
+
+            fft[k] += (sensor[i] - mean) *
+                      complex<float>(cos(angle), sin(angle));
+        }
+    }
+
+    return fft;
+}
+
+tuple<float, float> get_freq_features(span<const float> sensor)
+{
+    float fs = 1 / 0.06;
+    int n = sensor.size();
+
+    array<float, 16> freqs{};
+
+    for (int k = 0; k <= n / 2; k++)
+    {
+        freqs[k] = k * fs / n;
+    }
+
+    span<const float> freqSpan(freqs);
+    auto frequencies = freqSpan.subspan(1);
+    float dom_freq = *max_element(frequencies.begin(), frequencies.end());
+    float spec_cent = 0.0;
+    float denom = 0.0;
+
+    for (float value : frequencies)
+    {
+        denom += abs(value * value);
+        spec_cent += value * abs(value * value);
+    }
+    return {dom_freq, (spec_cent / denom)};
+}
+
 FeatureVector extract_features(
     span<const float> left, span<const float> leftTimes,
     span<const float> right, span<const float> rightTimes)
@@ -268,6 +317,9 @@ FeatureVector extract_features(
     features[i++] = get_corr(left, right);
     tie(features[i], features[i + 1]) = get_corr_features(left, right);
     i += 2;
+    tie(features[i], features[i + 1]) = get_freq_features(left);
+    i += 2;
+    tie(features[i], features[i + 1]) = get_freq_features(right);
 
     return features;
 }

@@ -1,5 +1,7 @@
 #include <Arduino.h>
-#include <features.h>
+#include <scaler.h>
+#include <model.h>
+#include <string>
 #include <array>
 
 using namespace std;
@@ -8,7 +10,6 @@ const int lTrig = 32;
 const int lEcho = 34;
 const int rTrig = 19;
 const int rEcho = 18;
-constexpr size_t NUM_FEATURES = 30;
 
 void setup()
 {
@@ -79,18 +80,16 @@ void loop()
 
   if (curInd == 30)
   {
-    Serial.println("\n[");
     curInd = 0;
-    for (int i = 0; i < size(rightMeasurements); i++)
-    {
-      String output = String(leftMeasurements[i]) + ", " + String(rightMeasurements[i]);
-      Serial.println(output);
-    }
-    Serial.println("]\n");
-    float left_mean = get_mean(leftMeasurements);
-    float right_mean = get_mean(rightMeasurements);
-    Serial.println("Left mean: " + String(left_mean));
-    Serial.println("Right mean: " + String(right_mean));
-    return;
+    span<const float> left(leftMeasurements);
+    span<const float> right(rightMeasurements);
+    span<const float> leftTimes(leftMeasurements);
+    span<const float> rightTimes(leftMeasurements);
+
+    FeatureVector features = extract_features(left, right, leftTimes, rightTimes);
+    normalize_features(features);
+    int prediction = predict(features);
+    std::string_view label = labels[prediction];
+    Serial.println("Label: " + String(label.data()));
   }
 }

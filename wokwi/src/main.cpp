@@ -48,7 +48,9 @@ float leftDistance = -1;
 float rightDistance = -1;
 bool readLeft = true;
 float leftMeasurements[30] = {};
+float leftTimes[30] = {};
 float rightMeasurements[30] = {};
+float rightTimes[30] = {};
 int curInd = 0;
 using FeatureVector = std::array<float, NUM_FEATURES>;
 
@@ -62,11 +64,13 @@ void loop()
     {
       leftDistance = measureDistance(lTrig, lEcho);
       leftMeasurements[curInd] = leftDistance;
+      leftTimes[curInd] = millis();
     }
     else
     {
       rightDistance = measureDistance(rTrig, rEcho);
       rightMeasurements[curInd] = rightDistance;
+      rightTimes[curInd] = millis();
       curInd++;
     }
 

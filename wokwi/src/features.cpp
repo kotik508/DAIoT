@@ -2,6 +2,9 @@
 #include <span>
 #include <cmath>
 #include <algorithm>
+#include <array>
+#include <tuple>
+#include <limits>
 
 using namespace std;
 
@@ -39,10 +42,10 @@ float get_quartile(span<const float> sensor, int quartile)
     }
 
     array<float, 30> sorted = {};
-    copy(sensor.begin(), sensor.end(), sorted);
+    copy(sensor.begin(), sensor.end(), sorted.begin());
     sort(sorted.begin(), sorted.end());
 
-    float position = sensor.size() * quartile / 4.0f;
+    float position = (sensor.size() - 1) * quartile / 4.0f;
     size_t lower = floor(position);
     size_t upper = ceil(position);
 
@@ -87,9 +90,136 @@ float get_oscillation(span<const float> sensor)
     return static_cast<float>(crosses) / (sensor.size() - 1);
 }
 
-FeatureVector extract_features(
+tuple<float, float, float> get_velocity(
+    span<const float> sensor, bool absolute = false)
+{
+    float min = numeric_limits<float>::infinity();
+    float max = -numeric_limits<float>::infinity();
+    float sum = 0.0f;
+
+    for (int i = 0; i < sensor.size() - 1; i++)
+    {
+        float curr = (sensor[i] - sensor[i + 1]) / 0.06f;
+        if (absolute)
+        {
+            sum += abs(curr);
+        }
+        else
+        {
+            sum += curr;
+        }
+        if (curr < min)
+        {
+            min = curr;
+        }
+        if (curr > max)
+        {
+            max = curr;
+        }
+    }
+    return {(sum / (sensor.size() - 1)), min, max};
+}
+
+float get_mean_abs_diff(span<const float> left, span<const float> right)
+{
+    float sum = 0.0f;
+
+    for (int i = 0; i < left.size(); i++)
+    {
+        sum += abs(left[i] - right[i]);
+    }
+    return sum / left.size();
+}
+
+float get_corr(span<const float> left, span<const float> right)
+{
+    float meanLeft = get_mean(left);
+    float meanRight = get_mean(right);
+    float numinator = 0.0f;
+    float sumLeft = 0.0f;
+    float sumRight = 0.0f;
+
+    for (int i = 0; i < left.size(); i++)
+    {
+        float diffLeft = left[i] - meanLeft;
+        float diffRight = right[i] - meanRight;
+        numinator += diffLeft * diffRight;
+        sumLeft += diffLeft * diffLeft;
+        sumRight += diffRight * diffRight;
+    }
+
+    float denom = sqrt(sumLeft * sumRight);
+
+    if (denom == 0.0f)
+    {
+        return 0.0f;
+    }
+
+    return numinator / denom;
+}
+
+tuple<float, float> get_corr_features(
     span<const float> left,
-    span<const float> right)
+    span<const float> right,
+    int lagMask = 10)
+{
+    int n = left.size();
+
+    float meanLeft = get_mean(left);
+    float meanRight = get_mean(right);
+
+    float normLeft = 0.0f;
+    float normRight = 0.0f;
+
+    for (int i = 0; i < n; i++)
+    {
+        float x = left[i] - meanLeft;
+        float y = right[i] - meanRight;
+
+        normLeft += x * x;
+        normRight += y * y;
+    }
+
+    float denom = sqrt(normLeft) * sqrt(normRight);
+
+    if (denom <= 1e-8f)
+    {
+        return {0.0f, 0.0f};
+    }
+
+    float maxCorr = -numeric_limits<float>::infinity();
+    int maxLag = 0;
+
+    lagMask = min(lagMask, n - 1);
+
+    for (int k = -lagMask; k <= lagMask; k++)
+    {
+        float sum = 0.0f;
+
+        for (int i = 0; i < n; i++)
+        {
+            int j = i - k;
+
+            if (j >= 0 && j < n)
+            {
+                sum += (left[i] - meanLeft) *
+                       (right[j] - meanRight);
+            }
+        }
+
+        if (sum > maxCorr)
+        {
+            maxCorr = sum;
+            maxLag = k;
+        }
+    }
+
+    return {maxLag, maxCorr / denom};
+}
+
+FeatureVector extract_features(
+    span<const float> left, span<const float> leftTimes,
+    span<const float> right, span<const float> rightTimes)
 {
     FeatureVector features{};
 
@@ -100,6 +230,7 @@ FeatureVector extract_features(
     float maxRight = *max_element(right.begin(), right.end());
     float minRight = *min_element(right.begin(), right.end());
 
+    // Statistical features
     features[i++] = get_mean(left);
     features[i++] = get_mean(right);
     features[i++] = get_std(left);
@@ -118,6 +249,25 @@ FeatureVector extract_features(
     features[i++] = get_skew(right);
     features[i++] = get_oscillation(left);
     features[i++] = get_oscillation(right);
+
+    // Temporal features
+    float minLeftPos = min_element(left.begin(), left.end()) - left.begin();
+    float minRightPos = min_element(right.begin(), right.end()) - right.begin();
+    features[i++] = minLeftPos;
+    features[i++] = minRightPos;
+    tie(features[i], features[i + 1], features[i + 2]) = get_velocity(left);
+    i += 3;
+    tie(features[i], features[i + 1], features[i + 2]) = get_velocity(right);
+    i += 3;
+    features[i++] = get<0>(get_velocity(left, true));
+    features[i++] = get<0>(get_velocity(right, true));
+
+    // Inter-sensor features
+    features[i++] = (leftTimes[minLeftPos] - rightTimes[minRightPos]) / 1000.0f;
+    features[i++] = get_mean_abs_diff(left, right);
+    features[i++] = get_corr(left, right);
+    tie(features[i], features[i + 1]) = get_corr_features(left, right);
+    i += 2;
 
     return features;
 }

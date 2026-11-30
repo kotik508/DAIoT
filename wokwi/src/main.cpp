@@ -72,6 +72,7 @@ void loop()
       rightDistance = measureDistance(rTrig, rEcho);
       rightMeasurements[curInd] = rightDistance;
       rightTimes[curInd] = millis();
+      Serial.println(String(leftDistance) + ", " + String(rightDistance));
       curInd++;
     }
 

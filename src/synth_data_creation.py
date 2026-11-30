@@ -152,5 +152,6 @@ def data_generator(file_name: str, w_left_amount: int|None = None, w_right_amoun
 
     gen_data.to_csv(f'data/{file_name}', index=False)
 
-data_generator(file_name="sensor_data.csv", w_left_amount=500, 
-               w_right_amount=500, push_amount=500, fail_rate=0.02)
+if __name__ == "__main__":
+    data_generator(file_name="sensor_data.csv", w_left_amount=500, 
+                w_right_amount=500, push_amount=500, fail_rate=0.02)

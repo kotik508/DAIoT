@@ -1,8 +1,28 @@
 import yaml
-from synth_data_creation import create_sequence
+import pandas as pd
+from synth_data_creation import data_generator
 
-def generate_scenario(sequence, filename="wokwi/scenarios/push.yaml"):
+def generate_scenario(sequence, filename="wokwi/scenarios/push.yaml", gesture: str = "push"):
     steps = []
+
+    start = [
+            {
+                "set-control": {
+                    "part-id": "ultrasonic1",
+                    "name": "distance",
+                    "value": 220
+                }
+            },
+            {
+                "set-control": {
+                    "part-id": "ultrasonic2",
+                    "name": "distance",
+                    "value": 220
+                }
+            },
+            {"delay": "600ms"}
+    ]
+    steps.extend(start)
 
     for _, row in sequence.iterrows():
         steps.extend([
@@ -24,8 +44,27 @@ def generate_scenario(sequence, filename="wokwi/scenarios/push.yaml"):
             {"delay": "30ms"}
         ])
 
+    steps.extend([
+            {
+                "set-control": {
+                    "part-id": "ultrasonic1",
+                    "name": "distance",
+                    "value": 220
+                }
+            },
+            {"delay": "30ms"},
+            {
+                "set-control": {
+                    "part-id": "ultrasonic2",
+                    "name": "distance",
+                    "value": 220
+                }
+            },
+            {"delay": "30ms"}
+    ])
+
     scenario = {
-        "name": "Synthetic push gesture",
+        "name": f"Synthetic {gesture} gesture",
         "version": 1,
         "steps": steps
     }
@@ -34,5 +73,12 @@ def generate_scenario(sequence, filename="wokwi/scenarios/push.yaml"):
         yaml.safe_dump(scenario, f, sort_keys=False)
 
 if __name__ == "__main__":
-    sequence = create_sequence("push", 220)
-    generate_scenario(sequence)
+    for gesture in ["push", "w_right", "w_left"]:
+
+        arg = {f"{gesture}_amount": 2}
+        data_generator(f"{gesture}_test.csv", **arg)
+
+        sequence = pd.read_csv(f"data/{gesture}_test.csv")
+        print(f"Expected gesture: {gesture}")
+        print(sequence.tail(32)["label"].value_counts())
+        generate_scenario(sequence[-32:].reset_index(drop=True), f"wokwi/scenarios/{gesture}.yaml", gesture)

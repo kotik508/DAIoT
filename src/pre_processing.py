@@ -21,12 +21,8 @@ def create_windows(
 
     windows = []
 
-    for start in range(0, data.shape[0] - window - 1, stride):
-        end = start + window
-
-        w = data.iloc[start:end].copy()
-        if w.shape[0] == 30:
-            windows.append(w)
+    for start in range(0, len(data) - window + 1, stride):
+        windows.append(data.iloc[start:start + window].copy())
 
     return windows
 
@@ -218,7 +214,7 @@ def pre_process(data_path: str, save_path: str | None = None, window_size: int =
     logger.info(f"Feature engineering done.")
 
     train_size, val_size, test_size = train_test_ratio
-    if sum(train_test_ratio) != 0:
+    if not np.isclose(sum(train_test_ratio), 1.0):
         logger.warning(f"Provided train/test split ratio does not equal 1, using 70/30")
         train_size, val_size, test_size = 0.7, 0.2, 0.1
 

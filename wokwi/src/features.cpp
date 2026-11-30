@@ -100,7 +100,7 @@ tuple<float, float, float> get_velocity(
 
     for (int i = 0; i < sensor.size() - 1; i++)
     {
-        float curr = (sensor[i] - sensor[i + 1]) / 0.06f;
+        float curr = (sensor[i + 1] - sensor[i]) / 0.06f;
         if (absolute)
         {
             sum += abs(curr);
@@ -242,28 +242,39 @@ array<complex<float>, 16> get_fft(span<const float> sensor)
 
 tuple<float, float> get_freq_features(span<const float> sensor)
 {
-    float fs = 1 / 0.06;
-    int n = sensor.size();
+    const float fs = 1.0f / 0.06f;
+    const int n = sensor.size();
 
-    array<float, 16> freqs{};
+    auto fft = get_fft(sensor);
 
-    for (int k = 0; k <= n / 2; k++)
+    float maxPower = -1.0f;
+    float totalPower = 0.0f;
+    float weightedPower = 0.0f;
+    float domFreq = 0.0f;
+
+    for (int k = 1; k <= n / 2; k++)
     {
-        freqs[k] = k * fs / n;
+        float frequency = k * fs / n;
+        float power = std::norm(fft[k]);
+
+        totalPower += power;
+        weightedPower += frequency * power;
+
+        if (power > maxPower)
+        {
+            maxPower = power;
+            domFreq = frequency;
+        }
     }
 
-    span<const float> freqSpan(freqs);
-    auto frequencies = freqSpan.subspan(1);
-    float dom_freq = *max_element(frequencies.begin(), frequencies.end());
-    float spec_cent = 0.0;
-    float denom = 0.0;
-
-    for (float value : frequencies)
+    if (totalPower <= 1e-8f)
     {
-        denom += abs(value * value);
-        spec_cent += value * abs(value * value);
+        return {0.0f, 0.0f};
     }
-    return {dom_freq, (spec_cent / denom)};
+
+    return {
+        domFreq,
+        weightedPower / totalPower};
 }
 
 FeatureVector extract_features(
@@ -302,8 +313,8 @@ FeatureVector extract_features(
     // Temporal features
     float minLeftPos = min_element(left.begin(), left.end()) - left.begin();
     float minRightPos = min_element(right.begin(), right.end()) - right.begin();
-    features[i++] = minLeftPos;
-    features[i++] = minRightPos;
+    features[i++] = static_cast<float>(minLeftPos) / (left.size() - 1);
+    features[i++] = static_cast<float>(minRightPos) / (right.size() - 1);
     tie(features[i], features[i + 1], features[i + 2]) = get_velocity(left);
     i += 3;
     tie(features[i], features[i + 1], features[i + 2]) = get_velocity(right);
@@ -312,7 +323,7 @@ FeatureVector extract_features(
     features[i++] = get<0>(get_velocity(right, true));
 
     // Inter-sensor features
-    features[i++] = (leftTimes[minLeftPos] - rightTimes[minRightPos]) / 1000.0f;
+    features[i++] = (static_cast<float>(minLeftPos) - static_cast<float>(minRightPos) * 0.06f - 0.03f);
     features[i++] = get_mean_abs_diff(left, right);
     features[i++] = get_corr(left, right);
     tie(features[i], features[i + 1]) = get_corr_features(left, right);

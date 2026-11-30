@@ -1,0 +1,342 @@
+name: Synthetic w_right gesture
+version: 1
+steps:
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 220
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 220
+  - delay: 600ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 200.87
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 201.95
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 209.85
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 201.32
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 206.97
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 206.51
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 198.88
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 205.75
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 202.39
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 203.66
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 208.07
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 202.43
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 195.9
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 202.87
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 208.51
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 199.01
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 206.17
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 201.89
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 200.13
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 205.41
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 203.93
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 205.74
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 204.03
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 206.68
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 205.09
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 208.58
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 201.58
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 199.7
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 203.16
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 205.93
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 207.02
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 206.52
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 203.27
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 208.73
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 204.56
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 203.49
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 207.54
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 209.05
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 205.09
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 199.09
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 207.97
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 207.07
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 51.1
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 204.16
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 39.67
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 205.1
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 41.15
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 200.91
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 38.64
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 44.9
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 48.48
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 48.55
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 43.6
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 49.29
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 47.28
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 47.96
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 48.93
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 44.27
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 47.6
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 41.88
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 203.38
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 44.39
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 206.4
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 46.69
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic1
+      name: distance
+      value: 220
+  - delay: 30ms
+  - set-control:
+      part-id: ultrasonic2
+      name: distance
+      value: 220
+  - delay: 30ms

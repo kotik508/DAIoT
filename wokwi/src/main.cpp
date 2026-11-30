@@ -84,13 +84,13 @@ void loop()
     curInd = 0;
     span<const float> left(leftMeasurements);
     span<const float> right(rightMeasurements);
-    span<const float> leftTimes(leftMeasurements);
-    span<const float> rightTimes(leftMeasurements);
+    span<const float> lTimes(leftTimes);
+    span<const float> rTimes(rightTimes);
 
-    FeatureVector features = extract_features(left, right, leftTimes, rightTimes);
+    FeatureVector features = extract_features(left, lTimes, right, rTimes);
     normalize_features(features);
     int prediction = predict(features);
-    std::string_view label = labels[prediction];
-    Serial.println("Label: " + String(label.data()));
+    Serial.println("Label numeric: " + String(prediction));
+    Serial.println("Label: " + String(labels[prediction].data()));
   }
 }

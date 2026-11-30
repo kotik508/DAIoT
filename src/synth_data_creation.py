@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import os
 
 
 def create_sequence(type: str|None = None, wall_dist: int = 300) -> pd.DataFrame:
@@ -150,7 +151,8 @@ def data_generator(file_name: str, w_left_amount: int|None = None, w_right_amoun
     range_start = np.random.randint(0, 14000)
     gen_data["time"] = range_start + np.arange(len(gen_data)) * 60
 
-    gen_data.to_csv(f'data/{file_name}', index=False)
+    path = os.path.relpath(os.path.join(os.path.dirname(__file__), f"../data/{file_name}"))
+    gen_data.to_csv(path, index=False)
 
 if __name__ == "__main__":
     data_generator(file_name="sensor_data.csv", w_left_amount=500, 

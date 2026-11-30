@@ -16,8 +16,7 @@ parser.add_argument("--teacher_path", type=str, default=None, help="Path to teac
 parser.add_argument("--batch_size", type=int, default=128, help="Batch size for loading data.")
 parser.add_argument("--hidden_size_student", type=int, default=8, help="Size of student's hidden layer.")
 parser.add_argument("--hidden_size_teacher", type=int, default=256, help="Size of teacher's hidden layer.")
-parser.add_argument("--optimize", type=bool, default=False, 
-                 help="Whether optuna optimization for knowledge distillation should run")
+parser.add_argument("--optimize", action="store_true", help="Whether optuna optimization for knowledge distillation should run")
 parser.add_argument("--optuna_study_name", type=str, default=None, help="Optuna study name to load or save.")
 parser.add_argument("--seed", type=int, default=42, help="Random seed")
 
@@ -43,7 +42,7 @@ class Teacher(nn.Module):
 
 
 class Student(nn.Module):
-    def __init__(self, n_features: int, n_classes: int, hidden_size: int = 256):
+    def __init__(self, n_features: int, n_classes: int, hidden_size: int = 8):
         super(Student, self).__init__()
         self.network = nn.Sequential(
             nn.Linear(n_features, hidden_size),
@@ -121,7 +120,7 @@ def train(model: nn.Module, train_loader: DataLoader, val_loader: DataLoader,  e
 
         print(f"Epoch {epoch+1}/{epochs}, Loss: {running_loss/len(train_loader)}")
 
-        if epoch % 10 == 0:
+        if (epoch + 1) % 10 == 0 or epoch == epochs - 1:
             val_acc = test(model, val_loader)
             if val_acc > best_acc:
                 best_acc = val_acc
@@ -209,7 +208,7 @@ def obj_func(trial: optuna.Trial, teacher: nn.Module, student: nn.Module,
     soft_target_loss_weight = trial.suggest_float("soft_target_loss_weight", 0.05, 0.95)
     params = {
         "teacher": teacher,
-        "student": student,
+        "student": deepcopy(student),
         "train_loader": train_loader,
         "val_loader": val_loader,
         "epochs": trial.suggest_int("epochs", 100, 500),
@@ -233,7 +232,8 @@ def run_study(study_name: str, storage: str, objective_func: callable,
         sampler=TPESampler(seed=seed),
         study_name=study_name,
         storage=storage,
-        load_if_exists=True
+        load_if_exists=True,
+        direction="maximize"
     )
     study.optimize(objective_func, n_trials, show_progress_bar=True)
 
@@ -287,8 +287,8 @@ def main(data_path: str, teacher_path: str | None = None, batch_size: int = 128,
         test_data = pickle.load(tf)
 
     train_loader = DataLoader(train_data, batch_size=batch_size, shuffle=True)
-    val_loader = DataLoader(val_data, batch_size=batch_size, shuffle=True)
-    test_loader = DataLoader(test_data, batch_size=batch_size, shuffle=True)
+    val_loader = DataLoader(val_data, batch_size=batch_size,shuffle=False)
+    test_loader = DataLoader(test_data, batch_size=batch_size, shuffle=False)
 
     # Initialize teacher by either training or loading
     torch.manual_seed(seed)
@@ -322,7 +322,7 @@ def main(data_path: str, teacher_path: str | None = None, batch_size: int = 128,
             n_trials=50
             )
     else:
-        study = optuna.load_study(study_name=optuna_study_name, storage=storage)
+        study = optuna.load_study(study_name=study_name, storage=storage)
 
     print(f"Best study parameters: {study.best_params}")
     print(f"Best study result: {study.best_value}")
@@ -337,7 +337,7 @@ def main(data_path: str, teacher_path: str | None = None, batch_size: int = 128,
     best_model = knowledge_dist_train(teacher=teacher, student=student_kd, train_loader=train_loader,
                                       val_loader=val_loader, ce_loss_weight=1-study.best_params["soft_target_loss_weight"], 
                                       **study.best_params)
-    student.load_state_dict(best_model)
+    student_kd.load_state_dict(best_model)
     student_kd_acc = test(student_kd, test_loader)
     
     # Print out accuracies and sizes
